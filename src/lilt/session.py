@@ -21,7 +21,7 @@ from dataclasses import dataclass
 import numpy as np
 from gi.repository import GLib
 
-from . import models, speech
+from . import languages, models, speech
 from .models import ModelSpec
 from .speech import RATE
 
@@ -76,16 +76,18 @@ class TranscriptionSession:
         on_ready: Callable[[TranscriptionSession], None],
         on_phrase: Callable[[TranscriptionSession, Phrase], None],
         on_error: Callable[[TranscriptionSession, str], None],
+        source: str = languages.AUTO,
     ) -> None:
         self.speech = speech
         self.target = target
+        self.source = source  # languages.AUTO, or the language always spoken
         self.translation = translation
         self.on_ready = on_ready
         self.on_phrase = on_phrase
         self.on_error = on_error
         self._last_language = ""  # last confidently detected language
-        self.direct = target == "en" and speech.translates
-        if not self.direct and translation is None:
+        self.direct = target == "en" and speech.translates and source != target
+        if not self.direct and translation is None and source != target:
             raise ValueError("a translation model is required for this target")
         self._audio_queue: queue.Queue[bytes | None] = queue.Queue(maxsize=48)
         self._stop_event = threading.Event()
@@ -188,22 +190,10 @@ class TranscriptionSession:
         if float(np.sqrt(np.mean(np.square(samples)))) < 0.0015:
             return None  # silence
 
-        heard = engine.hear(samples)
-        previous = self._last_language
-        if heard.probability > SURE_LANGUAGE:
-            self._last_language = heard.language
-        elif previous and (
-            not heard.language
-            or (
-                previous != heard.language
-                and heard.candidates.get(previous, 0.0) >= heard.probability / 2
-            )
-        ):
-            # A guess, and the language heard last is a close runner-up: on
-            # short phrases detection often picks a near neighbour (Latin for
-            # Spanish, say). Retry in the previous language. A real switch to
-            # a new language scores the previous one near zero, so it stays.
-            heard = engine.retry(samples, heard, previous)
+        if self.source != languages.AUTO:
+            heard = engine.hear(samples, self.source)
+        else:
+            heard = self._hear_detecting(engine, samples)
         text, language = heard.text, heard.language
         if not text:
             return None
@@ -228,6 +218,25 @@ class TranscriptionSession:
                 text=text, language=language, original=text, untranslated=True
             )
         return Phrase(text=translated or text, language=language, original=text)
+
+    def _hear_detecting(self, engine, samples: np.ndarray):
+        heard = engine.hear(samples)
+        previous = self._last_language
+        if heard.probability > SURE_LANGUAGE:
+            self._last_language = heard.language
+        elif previous and (
+            not heard.language
+            or (
+                previous != heard.language
+                and heard.candidates.get(previous, 0.0) >= heard.probability / 2
+            )
+        ):
+            # A guess, and the language heard last is a close runner-up: on
+            # short phrases detection often picks a near neighbour (Latin for
+            # Spanish, say). Retry in the previous language. A real switch to
+            # a new language scores the previous one near zero, so it stays.
+            heard = engine.retry(samples, heard, previous)
+        return heard
 
 
 def _first_line(exc: BaseException) -> str:

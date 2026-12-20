@@ -1,8 +1,9 @@
 """Speech engines: turn a phrase of audio into text plus its language.
 
 Both engines answer hear(samples) with what was said and the language it
-was said in. When that language is a guess and the language heard last is a
-close runner-up, the session asks for retry(samples, heard, language):
+was said in; hear(samples, language) takes the language as given. When the
+detected language is a guess and the language heard last is a close
+runner-up, the session asks for retry(samples, heard, language):
 Whisper listens again forced to that language, Parakeet only relabels (its
 transcript doesn't depend on the language).
 """
@@ -101,9 +102,11 @@ class ParakeetEngine:
         )
         return cls(model, hears)
 
-    def hear(self, samples: np.ndarray) -> Heard:
+    def hear(self, samples: np.ndarray, language: str | None = None) -> Heard:
         text = self.model.recognize(samples, sample_rate=RATE)
         text = " ".join(str(text).split())
+        if language:  # chosen by the user: nothing to detect
+            return Heard(text, language)
         language, probability, candidates = textlang.detect(text, self.hears)
         return Heard(text, language, probability, candidates)
 

@@ -17,7 +17,8 @@ Parakeet, [ONNX Runtime](https://onnxruntime.ai/); your audio is not uploaded.
 - **Microphone** capture from the default input
 - **Automatic language detection**, phrase by phrase, so a song that switches
   from Spanish to Russian just works. The status bar shows the language Lilt
-  heard; the transcript holds only the translation, so copied text is clean
+  heard; the transcript holds only the translation, so copied text is clean.
+  If detection guesses wrong, choose the language under **Translate from**
 - **Translate into about 100 languages**, chosen from a searchable list
 - **Install several models** and switch between them in Preferences, as in
   Citeline: download, see what's installed and how big it is, remove what you
@@ -112,7 +113,10 @@ The Python environment and downloaded models are left in place.
 1. Start music or speech in any language.
 2. Choose **System audio** to hear the default output, or **Microphone** for
    the default input.
-3. Pick a language under **Translate to**.
+3. Pick a language under **to**. Leave **Translate from** on **Auto-detect**,
+   or choose the language being spoken if you know it: Lilt then skips
+   detection, which helps with short phrases and heavily produced vocals.
+   Choosing the same language on both sides just transcribes.
 4. Press **Start**. Models you don't have yet are downloaded first, with
    progress, then Lilt starts listening.
 
@@ -239,6 +243,7 @@ Point `LILT_MODELS_DIR` at another folder to keep models elsewhere, and
   phrases (Latin for Spanish, say). When it's unsure and the language it last
   heard is a close runner-up, Lilt retries in that language. With Parakeet, a
   phrase with nothing language-specific ("Okay") keeps the last language.
+  Choosing the language under **Translate from** avoids all of this.
 - A phrase that spans a language switch is translated as one language.
 - There is no vocal isolation, transcript export, or persistent history yet.
 - The app follows the default device at session start; it does not migrate an

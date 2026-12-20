@@ -17,7 +17,7 @@
     </p>
     <ul>
       <li>Capture system audio or the default microphone</li>
-      <li>Detect the language automatically, phrase by phrase</li>
+      <li>Detect the language automatically, phrase by phrase, or choose it yourself</li>
       <li>Translate into about 100 languages</li>
       <li>Install several speech and translation models and switch between them,
         including OpenAI's Whisper and NVIDIA's fast Parakeet</li>
@@ -52,6 +52,11 @@
     <binary>lilt</binary>
   </provides>
   <releases>
+    <release version="0.2.0" date="2026-12-20">
+      <description>
+        <p>Choose the language you're listening to under Translate from, or leave it on Auto-detect. A chosen language skips detection, so short phrases and heavily produced vocals no longer get mistaken for a neighbouring language. Choosing the same language on both sides just transcribes.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-19">
       <description>
         <p>First release: live, local translation of system audio or a microphone into about 100 languages, with the spoken language detected automatically, phrase by phrase.</p>

@@ -66,9 +66,11 @@ def engine(s: TranscriptionSession, fake):
     return WhisperEngine(fake, translate=s.direct)
 
 
-def session(speech, target, translation=None) -> TranscriptionSession:
+def session(speech, target, translation=None, source="auto") -> TranscriptionSession:
     noop = lambda *_: None
-    return TranscriptionSession(speech, target, translation, noop, noop, noop)
+    return TranscriptionSession(
+        speech, target, translation, noop, noop, noop, source=source
+    )
 
 
 def tone(seconds: float, level: int = 8_000) -> np.ndarray:
@@ -209,6 +211,35 @@ class RoutingTests(unittest.TestCase):
     def test_parakeet_needs_translation_model_even_for_english(self) -> None:
         with self.assertRaises(ValueError):
             session(models.PARAKEET_V3, "en")
+
+    def test_chosen_source_is_forced_on_whisper(self) -> None:
+        s = session(models.WHISPER_SMALL, "fr", models.NLLB_600M, source="es")
+        mt = FakeTranslator()
+        whisper = FakeWhisper("Hola", "la", 0.2, {"es": 0.15})
+        phrase = s._process(engine(s, whisper), mt, LOUD)
+        self.assertEqual(whisper.forced, ["es"])  # one pass, no detection
+        self.assertEqual(mt.calls, [("Hola", "es", "fr")])
+        self.assertEqual(phrase.language, "es")
+
+    def test_chosen_source_into_english_still_uses_whisper_translate(self) -> None:
+        s = session(models.WHISPER_SMALL, "en", source="ru")
+        whisper = FakeWhisper("Hello", "ru")
+        s._process(engine(s, whisper), None, LOUD)
+        self.assertEqual((whisper.tasks, whisper.forced), (["translate"], ["ru"]))
+
+    def test_chosen_source_overrides_parakeet_detection(self) -> None:
+        s = session(models.PARAKEET_V3, "en", models.NLLB_600M, source="bg")
+        mt = FakeTranslator()
+        phrase = s._process(engine(s, FakeParakeet("Привет, как дела?")), mt, LOUD)
+        self.assertEqual(phrase.language, "bg")
+        self.assertEqual(mt.calls[0][1], "bg")
+
+    def test_source_same_as_target_only_transcribes(self) -> None:
+        s = session(models.WHISPER_SMALL, "en", source="en")  # no MT needed
+        whisper = FakeWhisper("Hello there", "en")
+        phrase = s._process(engine(s, whisper), None, LOUD)
+        self.assertEqual(whisper.tasks, ["transcribe"])
+        self.assertEqual(phrase.text, "Hello there")
 
     def test_silence_is_skipped(self) -> None:
         s = session(models.WHISPER_SMALL, "en")

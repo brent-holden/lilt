@@ -286,8 +286,16 @@ def missing_runtime(spec: ModelSpec) -> str:
     return ""
 
 
-def needs_translation_model(speech: ModelSpec, target: str) -> bool:
-    """Whisper translates into English by itself; anything else needs MT."""
+def needs_translation_model(
+    speech: ModelSpec, target: str, source: str = "auto"
+) -> bool:
+    """Whisper translates into English by itself; anything else needs MT.
+
+    Speech already in the target language (source == target) only needs
+    transcribing.
+    """
+    if source == target:
+        return False
     return target != "en" or not speech.translates
 
 

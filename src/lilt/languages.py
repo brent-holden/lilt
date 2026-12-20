@@ -144,6 +144,7 @@ for _code, _english, _native, _nllb in _TABLE:
     )
 
 DEFAULT_TARGET = "en"
+AUTO = "auto"  # "Translate from": detect the spoken language phrase by phrase
 
 # Target choices, alphabetical by English name.
 TARGETS: list[Language] = sorted(LANGUAGES.values(), key=lambda lang: lang.english)
