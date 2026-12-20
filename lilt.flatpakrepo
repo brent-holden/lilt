@@ -1,0 +1,7 @@
+[Flatpak Repo]
+Title=Lilt
+Url=https://brent-holden.github.io/lilt/repo/
+Homepage=https://github.com/brent-holden/lilt
+Comment=Live translation for everything you hear
+DefaultBranch=master
+GPGKey=mDMEaycn8hYJKwYBBAHaRw8BAQdA4/QeukH1ADLEiCgIoIJPWSnpbPTuYjEs8663BZvzDmS0RkxpbHQgRmxhdHBhayByZXBvc2l0b3J5IDwzMzQ0MzYrYnJlbnQtaG9sZGVuQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT6IkwQTFgoAOxYhBPs1/qoUi/78S3tnfE9JrwcY8YN5BQJrJyfyAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMBAh4HAheAAAoJEE9JrwcY8YN5NesBALxZwkwHIbhmnXCb/qIz11nAW/NOsNYOwYGvoSBjZVuGAPwN0KJeihWb4deMuNq0wcvR0cslsqu9VYB8R88e+MVeBg==
