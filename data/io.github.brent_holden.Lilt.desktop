@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Lilt
+GenericName=Live Translator
+Comment=Live translation for everything you hear
+Exec=@EXEC@
+Icon=io.github.brent_holden.Lilt
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=translation;subtitles;audio;speech;whisper;languages;
+StartupNotify=true
+StartupWMClass=io.github.brent_holden.Lilt

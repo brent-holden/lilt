@@ -1,0 +1,5 @@
+# faster-whisper only imports onnxruntime for its optional Silero VAD path.
+# Lilt sets vad_filter=False. Parakeet does use onnxruntime, so it's installed
+# where wheels exist; this override keeps Python versions without them (3.15)
+# installable, with Parakeet unavailable unless the distribution provides it.
+onnxruntime; python_version < '3.15'

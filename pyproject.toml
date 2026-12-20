@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lilt"
+version = "0.1.0"
+description = "Live translation for everything you hear"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "GPL-3.0-or-later" }
+authors = [
+    { name = "Brent Holden", email = "brent.holden@gmail.com" },
+]
+dependencies = [
+    "faster-whisper>=1.1,<2",
+    "sentencepiece>=0.2",
+    "onnx-asr>=0.13,<0.14",
+    "onnxruntime>=1.18; python_version < '3.15'",
+]
+
+[project.urls]
+Homepage = "https://github.com/brent-holden/lilt"
+Issues = "https://github.com/brent-holden/lilt/issues"
+
+[project.scripts]
+lilt = "lilt.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

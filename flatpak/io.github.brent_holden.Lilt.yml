@@ -1,0 +1,59 @@
+id: io.github.brent_holden.Lilt
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: lilt
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Capture from the default source or the default output's monitor.
+  - --socket=pulseaudio
+  - --filesystem=xdg-run/pipewire-0
+  # First-run Whisper model download. Audio itself is processed locally.
+  - --share=network
+
+modules:
+  - name: lilt
+    buildsystem: simple
+    build-commands:
+      # faster-whisper's only onnxruntime dependency is its optional VAD path,
+      # which Lilt disables. Install the runtime pieces it actually uses.
+      - python3 -m pip install --no-index --find-links=wheels --no-cache-dir
+          --prefix=/app --no-deps faster-whisper
+      - python3 -m pip install --no-index --find-links=wheels --no-cache-dir
+          --prefix=/app -r requirements-runtime.txt
+      - install -d /app/share/lilt/lilt
+      - install -m644 src/lilt/*.py /app/share/lilt/lilt/
+      - find /app/share/lilt -name __pycache__ -type d -prune -exec rm -rf {} +
+      - python3 -m compileall -q /app/share/lilt
+      - install -Dm755 packaging/lilt-launcher /app/bin/lilt
+      - install -Dm644 data/io.github.brent_holden.Lilt.desktop
+          /app/share/applications/io.github.brent_holden.Lilt.desktop
+      - sed -i 's|@EXEC@|lilt|'
+          /app/share/applications/io.github.brent_holden.Lilt.desktop
+      - desktop-file-validate
+          /app/share/applications/io.github.brent_holden.Lilt.desktop
+      - install -Dm644 data/io.github.brent_holden.Lilt.metainfo.xml
+          /app/share/metainfo/io.github.brent_holden.Lilt.metainfo.xml
+      - install -Dm644 data/icons/io.github.brent_holden.Lilt.svg
+          /app/share/icons/hicolor/scalable/apps/io.github.brent_holden.Lilt.svg
+      - install -Dm644 LICENSE /app/share/licenses/lilt/LICENSE
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .venv
+          - .git
+          - .flatpak-builder
+          - .ruff_cache
+          - dist
+          - build
+          - __pycache__
+          - '*.pyc'
+          - '*.egg-info'
+      - type: dir
+        path: ../dist/flatpak-wheels
+        dest: wheels

@@ -1,0 +1,17 @@
+# faster-whisper's runtime dependencies, minus onnxruntime (used only by its
+# optional VAD path, which Lilt disables). The Flatpak and native package
+# builds install faster-whisper with --no-deps plus this list, so keep the
+# version ranges in sync with faster-whisper's own requirements.
+ctranslate2>=4.0,<5
+huggingface-hub>=0.21
+tokenizers>=0.13,<1
+av>=11
+tqdm
+numpy
+# Tokenizer for the NLLB-200 and M2M-100 translation models.
+sentencepiece>=0.2
+# Parakeet speech models. onnxruntime publishes no wheels for Python 3.15 yet;
+# there Lilt uses the distribution's package when installed (Fedora:
+# python3-onnxruntime) and offers Parakeet only if it's importable.
+onnx-asr>=0.13,<0.14
+onnxruntime>=1.18; python_version < "3.15"

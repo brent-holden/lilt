@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.brent_holden.Lilt</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Lilt</name>
+  <summary>Live translation for everything you hear</summary>
+  <developer id="io.github.brent_holden">
+    <name>Brent Holden</name>
+  </developer>
+  <description>
+    <p>
+      Lilt listens to an audio input, detects the language being spoken or
+      sung, and shows a live translation into the language you choose.
+      Speech recognition and translation run locally; your audio is not
+      uploaded.
+    </p>
+    <ul>
+      <li>Capture system audio or the default microphone</li>
+      <li>Detect the language automatically, phrase by phrase</li>
+      <li>Translate into about 100 languages</li>
+      <li>Install several speech and translation models and switch between them,
+        including OpenAI's Whisper and NVIDIA's fast Parakeet</li>
+      <li>Follow the system light and dark style</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.brent_holden.Lilt.desktop</launchable>
+  <url type="homepage">https://github.com/brent-holden/lilt</url>
+  <url type="bugtracker">https://github.com/brent-holden/lilt/issues</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <keywords>
+    <keyword>translation</keyword>
+    <keyword>subtitles</keyword>
+    <keyword>speech</keyword>
+    <keyword>Whisper</keyword>
+    <keyword>languages</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/brent-holden/lilt/main/docs/screenshot.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#ffbe6f</color>
+    <color type="primary" scheme_preference="dark">#241a14</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>lilt</binary>
+  </provides>
+  <releases>
+    <release version="0.1.0" date="2026-12-19">
+      <description>
+        <p>First release: live, local translation of system audio or a microphone into about 100 languages, with the spoken language detected automatically, phrase by phrase.</p>
+        <ul>
+          <li>Speech recognition with Whisper (six sizes) or NVIDIA's Parakeet v3, very fast for 25 European languages</li>
+          <li>Translation with NLLB-200 or M2M-100</li>
+          <li>Preferences to download, switch and remove models, with their size and license</li>
+          <li>Phrases cut at natural pauses; the transcript holds only the translation, so it copies cleanly</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

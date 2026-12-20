@@ -1,0 +1,9 @@
+#!/bin/sh
+# Launcher used by the Flatpak and native packages.
+if [ -d /app/share/lilt ]; then
+    PYTHONPATH="/app/share/lilt${PYTHONPATH:+:$PYTHONPATH}"
+else
+    PYTHONPATH="/usr/lib/lilt/python:/usr/share/lilt${PYTHONPATH:+:$PYTHONPATH}"
+fi
+export PYTHONPATH
+exec python3 -m lilt "$@"
