@@ -123,14 +123,25 @@ class TranslatorWindow(Adw.ApplicationWindow):
         spacer = Gtk.Box(hexpand=True)
         controls.append(spacer)
 
-        controls.append(Gtk.Label(label="Translate to"))
-        self.target_dropdown = Gtk.DropDown(
-            model=Gtk.StringList.new([lang.display for lang in languages.TARGETS]),
-            enable_search=True,
-            expression=Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"),
-            tooltip_text="Lilt detects the spoken language automatically",
+        controls.append(Gtk.Label(label="Translate from"))
+        self.from_dropdown = _language_dropdown(
+            ["Auto-detect"] + [lang.display for lang in languages.TARGETS],
+            "The language being spoken or sung. Auto-detect works it out "
+            "phrase by phrase; choose one if detection guesses wrong.",
         )
-        self.target_dropdown.set_search_match_mode(Gtk.StringFilterMatchMode.SUBSTRING)
+        from_codes = [languages.AUTO] + [lang.code for lang in languages.TARGETS]
+        current_source = self.store.get("source_language")
+        self.from_dropdown.set_selected(
+            from_codes.index(current_source) if current_source in from_codes else 0
+        )
+        self.from_dropdown.connect("notify::selected", self._on_source_selected)
+        controls.append(self.from_dropdown)
+
+        controls.append(Gtk.Label(label="to"))
+        self.target_dropdown = _language_dropdown(
+            [lang.display for lang in languages.TARGETS],
+            "The language to show the translation in",
+        )
         codes = [lang.code for lang in languages.TARGETS]
         current_target = self.store.get("target_language")
         self.target_dropdown.set_selected(
@@ -215,6 +226,13 @@ class TranslatorWindow(Adw.ApplicationWindow):
     def selected_input(self) -> str:
         return INPUTS[self.source_dropdown.get_selected()][0]
 
+    def selected_source(self) -> str:
+        """languages.AUTO, or the language chosen under Translate from."""
+        index = self.from_dropdown.get_selected()
+        if 1 <= index <= len(languages.TARGETS):
+            return languages.TARGETS[index - 1].code
+        return languages.AUTO
+
     def selected_target(self) -> str:
         index = self.target_dropdown.get_selected()
         if 0 <= index < len(languages.TARGETS):
@@ -224,7 +242,9 @@ class TranslatorWindow(Adw.ApplicationWindow):
     def required_models(self) -> tuple[ModelSpec, ModelSpec | None]:
         speech = models.get(self.store.get("speech_model"), models.SPEECH)
         translation = None
-        if models.needs_translation_model(speech, self.selected_target()):
+        if models.needs_translation_model(
+            speech, self.selected_target(), self.selected_source()
+        ):
             translation = models.get(
                 self.store.get("translation_model"), models.TRANSLATION
             )
@@ -232,6 +252,10 @@ class TranslatorWindow(Adw.ApplicationWindow):
 
     def model_in_use(self, spec: ModelSpec) -> bool:
         return self.state != IDLE and spec in self._needed
+
+    def _on_source_selected(self, *_args) -> None:
+        self.store.set("source_language", self.selected_source())
+        self._refresh_models_label()
 
     def _on_target_selected(self, *_args) -> None:
         self.store.set("target_language", self.selected_target())
@@ -260,6 +284,27 @@ class TranslatorWindow(Adw.ApplicationWindow):
         self.banner.set_revealed(False)
         speech, translation = self.required_models()
         target = self.selected_target()
+        source = self.selected_source()
+        if (
+            source != languages.AUTO
+            and speech.hears is not None
+            and source not in speech.hears
+        ):
+            self._show_error(
+                f"{speech.label} can't recognise {languages.name(source)}. Choose "
+                "Auto-detect, or a Whisper model in Preferences."
+            )
+            return
+        if (
+            translation is not None
+            and source != languages.AUTO
+            and not supports(translation, source)
+        ):
+            self._show_error(
+                f"{translation.label} can't translate from {languages.name(source)}. "
+                "Choose an NLLB-200 model in Preferences."
+            )
+            return
         if translation is not None and not supports(translation, target):
             self._show_error(
                 f"{translation.label} can't translate into {languages.name(target)}. "
@@ -329,6 +374,7 @@ class TranslatorWindow(Adw.ApplicationWindow):
             speech=speech,
             target=self.selected_target(),
             translation=translation,
+            source=self.selected_source(),
             on_ready=self._on_session_ready,
             on_phrase=self._on_session_phrase,
             on_error=self._on_session_error,
@@ -358,14 +404,16 @@ class TranslatorWindow(Adw.ApplicationWindow):
 
         self.capture = capture
         self._set_state(LISTENING)
-        self._set_status(
-            f"Listening · translating into {languages.name(session.target)}", True
-        )
+        self._set_status(f"Listening · {_route(session)}", True)
         if self.stack.get_visible_child_name() == "empty":
             self.status_page.set_title("Listening…")
-            self.status_page.set_description(
-                "Translations appear here as phrases are recognised. "
+            detail = (
                 "The spoken language is detected automatically."
+                if session.source == languages.AUTO
+                else f"Listening for {languages.name(session.source)}."
+            )
+            self.status_page.set_description(
+                f"Translations appear here as phrases are recognised. {detail}"
             )
         return False
 
@@ -373,11 +421,12 @@ class TranslatorWindow(Adw.ApplicationWindow):
         if session is not self.session:
             return False
         self._append_phrase(phrase, session.target)
-        self._set_status(
-            f"Listening · heard {languages.name(phrase.language)}"
-            f" → {languages.name(session.target)}",
-            busy=True,
-        )
+        if session.source == languages.AUTO and phrase.language:
+            self._set_status(
+                f"Listening · heard {languages.name(phrase.language)}"
+                f" → {languages.name(session.target)}",
+                busy=True,
+            )
         return False
 
     def _on_session_error(self, session: TranscriptionSession, message: str) -> bool:
@@ -450,6 +499,7 @@ class TranslatorWindow(Adw.ApplicationWindow):
             self.start_button.remove_css_class("destructive-action")
             self.start_button.add_css_class("suggested-action")
         self.source_dropdown.set_sensitive(not running)
+        self.from_dropdown.set_sensitive(not running)
         self.target_dropdown.set_sensitive(not running)
 
     def _set_running_ui(self, running: bool) -> None:
@@ -461,7 +511,7 @@ class TranslatorWindow(Adw.ApplicationWindow):
         self.status_page.set_title("Ready when you are")
         self.status_page.set_description(
             "Play something in any language, then press Start. "
-            "Lilt detects the language for you."
+            "Lilt detects the language for you, or choose it under Translate from."
         )
 
     def _set_status(self, message: str, busy: bool) -> None:
@@ -510,3 +560,25 @@ class TranslatorWindow(Adw.ApplicationWindow):
     def _on_close_request(self, _window: Adw.ApplicationWindow) -> bool:
         self._stop_session()
         return False
+
+
+def _language_dropdown(labels: list[str], tooltip: str) -> Gtk.DropDown:
+    """A searchable drop-down of language names."""
+    dropdown = Gtk.DropDown(
+        model=Gtk.StringList.new(labels),
+        enable_search=True,
+        expression=Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"),
+        tooltip_text=tooltip,
+    )
+    dropdown.set_search_match_mode(Gtk.StringFilterMatchMode.SUBSTRING)
+    return dropdown
+
+
+def _route(session: TranscriptionSession) -> str:
+    """'Spanish → English', or 'translating into English' when detecting."""
+    target = languages.name(session.target)
+    if session.source == languages.AUTO:
+        return f"translating into {target}"
+    if session.source == session.target:
+        return f"transcribing {target}"
+    return f"{languages.name(session.source)} → {target}"

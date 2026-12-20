@@ -11,6 +11,7 @@ from . import languages, models
 
 DEFAULTS: dict[str, str] = {
     "input": "system",  # "system" (default output's monitor) or "microphone"
+    "source_language": languages.AUTO,  # "auto" or a Whisper code
     "target_language": languages.DEFAULT_TARGET,  # Whisper code; see languages.py
     "speech_model": models.DEFAULT_SPEECH,  # model id; see models.py
     "translation_model": models.DEFAULT_TRANSLATION,

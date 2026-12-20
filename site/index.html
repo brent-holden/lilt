@@ -237,6 +237,8 @@
       .masthead > svg { width: 52px; height: 52px; }
       .wordmark { font-size: 1.55rem; }
       .wc { display: none; }
+      .controls { justify-content: flex-end; }
+      .controls > .field:first-child { display: none; }
       .transcript { height: 14rem; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -263,8 +265,8 @@
   <h1>Hear it in any language. Read it in yours.</h1>
   <p class="lede">
     Play a song, a stream or a call. Lilt listens, works out which language
-    it's in, phrase by phrase, and shows a live translation in its own
-    window. Everything runs on your computer.
+    it's in, phrase by phrase (or takes your word for it), and shows a live
+    translation in its own window. Everything runs on your computer.
   </p>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -289,7 +291,7 @@
       </div>
       <div class="controls">
         <span class="field"><span class="label">Input</span><span class="pill">System audio <svg viewBox="0 0 10 10"><use href="#i-down"/></svg></span></span>
-        <span class="field"><span class="label">Translate to</span><span class="pill">English <svg viewBox="0 0 10 10"><use href="#i-down"/></svg></span></span>
+        <span class="field"><span class="label">Translate from</span><span class="pill">Auto-detect <svg viewBox="0 0 10 10"><use href="#i-down"/></svg></span><span class="label">to</span><span class="pill">English <svg viewBox="0 0 10 10"><use href="#i-down"/></svg></span></span>
       </div>
       <div class="transcript">
         <p class="ln l1">I walk through the streets of the old town at night.</p>

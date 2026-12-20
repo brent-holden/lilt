@@ -61,6 +61,13 @@ class WindowSmokeTests(unittest.TestCase):
         buf = self.window.buffer
         return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
 
+    def select_source(self, code: str) -> None:
+        if code == languages.AUTO:
+            self.window.from_dropdown.set_selected(0)
+            return
+        codes = [lang.code for lang in languages.TARGETS]
+        self.window.from_dropdown.set_selected(codes.index(code) + 1)
+
     def select_target(self, code: str) -> None:
         codes = [lang.code for lang in languages.TARGETS]
         self.window.target_dropdown.set_selected(codes.index(code))
@@ -98,6 +105,7 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertEqual(self.window.start_button.get_label(), "Stop")
         self.assertTrue(self.window.start_button.has_css_class("destructive-action"))
         self.assertFalse(self.window.target_dropdown.get_sensitive())
+        self.assertFalse(self.window.from_dropdown.get_sensitive())
         self.window._stop_session()
         self.assertEqual(self.window.start_button.get_label(), "Start")
         self.assertTrue(self.window.source_dropdown.get_sensitive())
@@ -163,6 +171,34 @@ class WindowSmokeTests(unittest.TestCase):
                 self.store, in_use=lambda _s: False, on_changed=lambda: None
             )
             self.assertFalse(dialog.speech_group.download_button.get_sensitive())
+
+    def test_source_defaults_to_auto_and_is_saved(self) -> None:
+        self.assertEqual(self.window.selected_source(), languages.AUTO)
+        self.select_source("es")
+        self.assertEqual(self.store.get("source_language"), "es")
+        self.assertEqual(
+            TranslatorWindow(self.app, store=self.store).selected_source(), "es"
+        )
+
+    def test_source_same_as_target_needs_no_translation_model(self) -> None:
+        self.select_target("fr")
+        self.select_source("fr")
+        self.assertEqual(self.window.required_models(), (models.WHISPER_SMALL, None))
+
+    def test_parakeet_refuses_a_language_it_cannot_hear(self) -> None:
+        self.store.set("speech_model", models.PARAKEET_V3.id)
+        self.select_source("ja")
+        self.window._on_start_clicked(None)
+        self.assertEqual(self.window.state, IDLE)
+        self.assertIn("can't recognise Japanese", self.window.banner.get_title())
+
+    def test_m2m_refuses_a_source_it_cannot_translate(self) -> None:
+        self.store.set("translation_model", models.M2M100_418M.id)
+        self.select_target("fr")
+        self.select_source("mi")
+        self.window._on_start_clicked(None)
+        self.assertEqual(self.window.state, IDLE)
+        self.assertIn("can't translate from Maori", self.window.banner.get_title())
 
     def test_actions_exist(self) -> None:
         self.assertIsNotNone(self.window.lookup_action("about"))
